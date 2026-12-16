@@ -1,0 +1,6 @@
+{
+  "request-files.md": "https://fastapi.tiangolo.com/tutorial/request-files/",
+  "dependencies-with-yield.md": "https://fastapi.tiangolo.com/tutorial/dependencies/dependencies-with-yield/",
+  "handling-errors.md": "https://fastapi.tiangolo.com/tutorial/handling-errors/",
+  "response-models.md": "https://fastapi.tiangolo.com/tutorial/response-model/"
+}

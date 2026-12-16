@@ -1,0 +1,10 @@
+/.agent-local/
+/.cache/
+/.venv/
+/data/
+/.env
+/.pytest_cache/
+/.ruff_cache/
+/.mypy_cache/
+/Express Analytics Assignment.pdf
+__pycache__/

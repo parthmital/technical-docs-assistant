@@ -1,0 +1,50 @@
+[
+  {
+    "id": "upload-memory",
+    "question": "Which should I choose for a large FastAPI upload, bytes or UploadFile, and why?",
+    "status": "answered",
+    "terms": ["UploadFile", "spool"],
+    "source_urls": ["https://fastapi.tiangolo.com/tutorial/request-files/"]
+  },
+  {
+    "id": "paraphrased-multipart",
+    "question": "I need to send a picture and its caption together. What encoding and FastAPI field declarations should I use?",
+    "status": "answered",
+    "terms": ["multipart/form-data", "Form"],
+    "source_urls": ["https://fastapi.tiangolo.com/tutorial/request-files/"]
+  },
+  {
+    "id": "streaming-cleanup",
+    "question": "Which Depends scope lets a streaming response keep using a yielded resource until the response is sent?",
+    "status": "answered",
+    "terms": ["request"],
+    "source_urls": ["https://fastapi.tiangolo.com/tutorial/dependencies/dependencies-with-yield/"]
+  },
+  {
+    "id": "different-contracts",
+    "question": "How do I return a filtered public user object on success and return a 404 if the record is missing? Name each FastAPI mechanism.",
+    "status": "answered",
+    "terms": ["response_model", "HTTPException", "404"],
+    "source_urls": [
+      "https://fastapi.tiangolo.com/tutorial/response-model/",
+      "https://fastapi.tiangolo.com/tutorial/handling-errors/"
+    ]
+  },
+  {
+    "id": "validation-status",
+    "question": "Which exception and HTTP status does FastAPI normally use for a request body that fails validation?",
+    "status": "answered",
+    "terms": ["RequestValidationError", "422"],
+    "source_urls": ["https://fastapi.tiangolo.com/tutorial/handling-errors/"]
+  },
+  {
+    "id": "related-but-unsupported",
+    "question": "Exactly how many bytes does this version of Starlette allow in a spooled upload before it moves to disk? Give the exact threshold.",
+    "status": "insufficient_evidence"
+  },
+  {
+    "id": "out-of-domain",
+    "question": "What is the orbital period of Neptune in Earth years?",
+    "status": "insufficient_evidence"
+  }
+]
