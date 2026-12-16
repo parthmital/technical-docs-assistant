@@ -23,4 +23,4 @@ Cosine search loads the vector rows and computes a dot product against the norma
 
 ## Data Lifecycle
 
-Use `DOCS_DB_PATH` with a new filename to re-index under a different embedding model. Run the seed command and re-ingest any extra sources into the new index. The previous database retains the old answers and feedback. There is no automatic retention or delete endpoint. See [Security](SECURITY.md) for data-handling assumptions.
+Use `DOCS_DB_PATH` with a new filename when moving an existing index from OpenAI embeddings to BGE or changing embedding models later. Run the seed command and re-ingest any extra sources into the new index. The previous database retains the old answers and feedback. There is no automatic retention or delete endpoint. See [Security](SECURITY.md) for data-handling assumptions.

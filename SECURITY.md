@@ -16,7 +16,7 @@ Last verified: 2026-12-16.
 ## Residual Risks
 
 - The default launch command binds to `127.0.0.1`. The service has no authentication, rate limiting or tenant boundaries. Treat it as a trusted local application.
-- Document chunks, questions and drafts can be sent to OpenAI. The application requests `store=False` for Responses calls. Consult the provider's policy before indexing confidential material. [OpenAI data controls](https://developers.openai.com/api/docs/guides/your-data).
+- FastEmbed computes vectors locally. Query analysis, grading, generation and verification send the question and relevant request data, including retrieved passages or drafts, to DeepSeek. Review DeepSeek's terms and privacy information before using confidential material. [DeepSeek platform terms](https://cdn.deepseek.com/policies/en-US/deepseek-open-platform-terms-of-service.html).
 - SQLite stores questions, answers and feedback locally without an application encryption layer. Apply appropriate filesystem controls to the database and its backups.
 - Prompt separation, structured output and the verifier reduce some risks. A malicious document can still influence judgement. Treat returned Markdown as untrusted if adding a renderer. [OWASP GenAI risks](https://genai.owasp.org/llm-top-10/).
 

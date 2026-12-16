@@ -27,7 +27,7 @@ from docs_assistant.models import (
     QueryResponse,
     UrlRequest,
 )
-from docs_assistant.provider import ModelProvider, OpenAIProvider, ProviderError
+from docs_assistant.provider import DeepSeekProvider, ModelProvider, ProviderError
 from docs_assistant.store import IndexMismatchError, VectorStore
 from docs_assistant.workflow import RagState, build_workflow
 
@@ -86,7 +86,7 @@ def create_app(
     @asynccontextmanager
     async def lifespan(application: FastAPI) -> AsyncIterator[None]:
         config = settings or Settings()
-        owned_provider = OpenAIProvider(config) if provider is None else None
+        owned_provider = DeepSeekProvider(config) if provider is None else None
         active_provider = provider or owned_provider
         assert active_provider is not None
         try:

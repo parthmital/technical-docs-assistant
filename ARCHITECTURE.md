@@ -13,7 +13,7 @@ The API starts one compiled LangGraph per application and creates short-lived SQ
 | --- | --- |
 | `docs_assistant/api.py` | Request limits, transport contracts, lifecycle, and recording each query result. |
 | `docs_assistant/workflow.py` | Query state, prompts, conditional routing, and citation construction. |
-| `docs_assistant/provider.py` | Structured LLM calls, embeddings, and provider error translation. |
+| `docs_assistant/provider.py` | DeepSeek JSON calls, local FastEmbed inference, and provider error translation. |
 | `docs_assistant/ingestion.py` | UTF-8 decoding, HTML extraction, chunking, provenance and indexing. |
 | `docs_assistant/fetch.py` | Validated public HTTPS communication for URL ingestion. |
 | `docs_assistant/store.py` | Vector retrieval and SQLite transactions. |
@@ -34,6 +34,7 @@ The API starts one compiled LangGraph per application and creates short-lived SQ
 - The graph and ingestion depend on a typed provider boundary. Tests substitute model responses at that boundary while exercising the real graph and store.
 - The graph owns evidence-based abstention. The HTTP layer translates malformed requests and service errors.
 - The same embedding model is used for document and query vectors. The store enforces its identity and vector dimensionality.
+- Each process loads the embedding model on first use and shares its encoder across calls. A first-time model download cannot delay API startup or document listing.
 
 ## Decisions
 

@@ -4,21 +4,21 @@ A retrieval-augmented assistant for developers looking up FastAPI behaviour. Ask
 
 ## Quick Start
 
-Run from the repository root with Python 3.12 to 3.14, [uv](https://docs.astral.sh/uv/getting-started/installation/) and an OpenAI API key with access to the configured models. The lockfile pins the dependency versions.
+Run from the repository root with Python 3.12 to 3.14, [uv](https://docs.astral.sh/uv/getting-started/installation/) and a [DeepSeek API key](https://api-docs.deepseek.com/) with available API balance. The lockfile pins the dependencies. The first indexing run downloads the local embedding model.
 
 ```powershell
 uv sync --locked
-Copy-Item .env.example .env
+if (-not (Test-Path .env)) { Copy-Item .env.example .env }
 ```
 
-On macOS or Linux, use `cp .env.example .env`. Set `OPENAI_API_KEY` in `.env`, then index the four bundled guides and start the API.
+On macOS or Linux, run `test -f .env || cp .env.example .env`. Set `DEEPSEEK_API_KEY` in `.env`, then index the four bundled guides and start the API.
 
 ```text
 uv run --locked python -m docs_assistant.seed
 uv run --locked uvicorn docs_assistant.api:app --host 127.0.0.1 --port 8000
 ```
 
-Open [the interactive API docs](http://127.0.0.1:8000/docs) and try `POST /query` with `{"question":"How do I stop a request with a 404?"}`. Re-running the seed command skips identical documents. To check startup without a key, open `/health` and `/documents` on a fresh index.
+Open [the interactive API docs](http://127.0.0.1:8000/docs) and try `POST /query` with `{"question":"How do I stop a request with a 404?"}`. Re-running the seed command skips identical documents. Indexing and listing documents work without a chat key. Queries against a populated index require the key.
 
 ## Workflow
 
@@ -45,9 +45,9 @@ The original question remains fixed for grading and generation. Each retrieval i
 
 | Variable | Default | Purpose |
 | --- | --- | --- |
-| `OPENAI_API_KEY` | Empty | Required for embeddings and LLM calls. Keep it in the environment or local `.env`. |
-| `DOCS_CHAT_MODEL` | `gpt-4o-mini` | OpenAI model for analysis, grading, rewriting, drafting and verification. Requires Structured Outputs support. |
-| `DOCS_EMBEDDING_MODEL` | `text-embedding-3-small` | Embeds both passages and queries. Changing it requires a fresh index path. |
+| `DEEPSEEK_API_KEY` | Empty | Required for chat calls. Keep it in the environment or local `.env`. |
+| `DOCS_CHAT_MODEL` | `deepseek-flash` | DeepSeek chat model for analysis, grading, rewriting, drafting and verification. Requires JSON Output support. |
+| `DOCS_EMBEDDING_MODEL` | `BAAI/bge-small-en-v1.5` | FastEmbed model for passages and queries. The model cache is `.cache/fastembed`. Changing models requires a fresh index path. |
 | `DOCS_DB_PATH` | `data/assistant.sqlite3` | Local SQLite file for documents, vectors, answers and feedback. |
 | `DOCS_TOP_K` | `5` | Candidates per retrieval. Range `1` to `12`. |
 | `DOCS_MAX_RETRIES` | `2` | Additional searches after a failed grade. Range `0` to `3`. |
@@ -64,7 +64,7 @@ The application serves a single trusted local user. Examples below use Bash synt
 | `GET /documents` | None | `200` with indexed document metadata. |
 | `POST /feedback` | JSON `answer_id`, `rating` (`up` or `down`) and optional `comment` | `200` when saved. `404` for an unknown answer ID. Re-submitting updates the rating. |
 
-Validation errors use `422`, unsupported types use `415`, and size limits use `413`. Upstream failures return `502`, `503` or `504` as applicable. A provider failure is separate from a successful query that found insufficient evidence.
+Validation errors use `422`, unsupported types use `415`, and size limits use `413`. Upstream failures return `502`, `503` or `504` as applicable. A missing DeepSeek key or insufficient API balance returns `503`. A provider failure is separate from a successful query that found insufficient evidence.
 
 ### Ask a question
 
@@ -121,7 +121,7 @@ Example response `{"answer_id":"b7e4820c-9882-4b8e-9f0c-19ada844422b","rating":"
 ## Design Decisions
 
 - **Corpus and chunks.** The corpus contains four original reference notes with links to the corresponding FastAPI documentation. Markdown heading paths keep API concepts distinct. Sections of up to 1,600 characters remain intact. Longer sections split at paragraph or code boundaries when possible, with up to 200 characters of overlap when a cut falls inside a block. The title and heading path go into the embedding input, while the passage itself stays available for citations.
-- **Embeddings and vector storage.** SQLite persists normalised vectors and source metadata atomically. NumPy calculates exact cosine similarity across the small corpus. This avoids a separate index lifecycle. The search cost grows linearly with the number of chunks, so a larger collection would warrant a benchmark against an approximate nearest-neighbour index.
+- **Embeddings and vector storage.** FastEmbed runs the quantised English BGE model on the CPU and produces 384-dimensional vectors. Local embedding avoids a second API key and keeps ingestion local after the first model download. SQLite persists normalised vectors and source metadata atomically. NumPy calculates exact cosine similarity across the small corpus. Search cost grows linearly with the number of chunks. See [Vector storage](RESEARCH.md#vector-storage).
 - **Correction and grounding.** Grading improves precision after semantic retrieval. A rewrite can recover mismatches in terminology, but it adds provider calls and can still miss evidence. The extra verification call can reduce unsupported answers and can reject valid ones. The same model performs both generation and verification, so their errors can correlate.
 - **Assumptions and next steps.** Questions are independent and the indexed corpus defines the assistant's scope. I would next measure retrieval recall and claim support with a larger labelled set, then compare dense retrieval with a dense-plus-keyword baseline. I would use the feedback to identify recurring omissions and citation errors before expanding the corpus.
 
@@ -134,13 +134,13 @@ uv run --locked ruff format --check docs_assistant tests scripts
 uv run --locked mypy
 ```
 
-The tests use controlled model responses and exercise real graph routing, SQLite transactions, the OpenAI SDK's request and parsing paths, and the FastAPI request contracts. They require no provider key. The seven checked-in [evaluation cases](evaluation/cases.json) cover direct, paraphrased, multi-source and unsupported questions. After seeding and starting the API with your key, run the live evaluation against the bundled corpus.
+The tests use controlled model responses and exercise real graph routing, SQLite transactions, DeepSeek request and response handling, and the FastAPI request contracts. They require no provider key. The seven checked-in [evaluation cases](evaluation/cases.json) cover direct, paraphrased, multi-source and unsupported questions. After seeding and starting the API with your key, run the live evaluation against the bundled corpus.
 
 ```text
 uv run --locked python scripts/evaluate_answers.py --base-url http://127.0.0.1:8000
 ```
 
-It reports status, source coverage and expected terms for each question. Review the returned claims and excerpts for correctness. The term checks are a regression screen. Live model quality was unverified during initial delivery because the workspace had no OpenAI key.
+The live run on 2026-12-16 passed all seven cases with `deepseek-flash` and `BAAI/bge-small-en-v1.5`. Five questions returned cited answers and two returned insufficient evidence. The runner checks status, source coverage and expected terms. Review the returned claims and excerpts when assessing answer quality.
 
 ## Documentation
 

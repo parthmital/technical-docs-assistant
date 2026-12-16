@@ -5,7 +5,7 @@ from pathlib import Path
 
 from docs_assistant.config import Settings
 from docs_assistant.ingestion import DocumentError, decode_document, ingest_document
-from docs_assistant.provider import OpenAIProvider, ProviderError
+from docs_assistant.provider import DeepSeekProvider, ProviderError
 from docs_assistant.store import IndexMismatchError, VectorStore
 
 CORPUS = Path(__file__).resolve().parent.parent / "corpus"
@@ -13,7 +13,7 @@ CORPUS = Path(__file__).resolve().parent.parent / "corpus"
 
 def main() -> None:
     settings = Settings()
-    provider = OpenAIProvider(settings)
+    provider = DeepSeekProvider(settings)
     try:
         store = VectorStore(settings.docs_db_path, settings.docs_embedding_model)
         sources = json.loads((CORPUS / "sources.json").read_text(encoding="utf-8"))
