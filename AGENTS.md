@@ -15,13 +15,13 @@ Last verified: 2026-12-16.
 
 ## Conventions
 
-| Kind | Convention | Example |
-| --- | --- | --- |
-| Python files and functions | Use snake case. Start commands with verbs. | `evaluate_answers.py`, `split_document` |
-| Python types | Use PascalCase. | `QueryResponse` |
-| Python constants and environment settings | Use upper snake case. | `DOCS_TOP_K` |
-| SQL identifiers | Use snake case. Use plural entity tables. | `answer_id`, `documents` |
-| Corpus file names | Use kebab case. | `request-files.md` |
+| Kind | Convention | Example | Exceptions |
+| --- | --- | --- | --- |
+| Python files and functions | Use snake case. Start commands with verbs. | `evaluate_answers.py`, `split_document` | None. |
+| Python types | Use PascalCase. | `QueryResponse` | None. |
+| Python constants and environment settings | Use upper snake case. | `DOCS_TOP_K` | `app` module instance. |
+| SQL identifiers | Use snake case. Use plural entity tables. | `answer_id`, `documents` | `feedback` table name. |
+| Corpus file names | Use kebab case. | `request-files.md` | `sources.json`. |
 
 - Keep credentials in the environment or `.env`. Keep network and provider errors distinct from evidence-based abstention.
 - Transform the request and response contract only after updating the matching API tests and README examples.

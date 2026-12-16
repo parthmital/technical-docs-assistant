@@ -3,23 +3,29 @@
 Purpose: Which boundaries are controlled, and what risks remain? Read when: Changing request handling, ingestion, model calls or deployment.
 Last verified: 2026-12-16.
 
-## Threat Model and Controls
+## Threat Model
 
-| Boundary | Control |
+- **Assets:** `DEEPSEEK_API_KEY`, local SQLite database (`questions`, `answers`, `feedback`, indexed chunks), and host network boundary during URL ingestion.
+- **Entry points and trust boundaries:** HTTP endpoints (`/query`, `/ingest`, `/feedback`, `/documents`, `/health`), uploaded files, remote HTTPS documentation servers, DeepSeek API responses, and SQLite storage.
+- **Main threats:** SSRF against internal or non-public network addresses via `/ingest` URLs, oversized payloads or chunk bombs, prompt injection inside indexed passages, leakage of API keys or upstream error bodies, and SQL injection or orphaned feedback records.
+
+## Controls
+
+| Boundary | Control and Location |
 | --- | --- |
-| API to uploads | Bound total request and document size. Accept one UTF-8 text, Markdown or HTML file. Uploaded filenames are used as display data. |
-| API to remote URL | Require public HTTPS on port 443. Reject credentials, non-public addresses and redirects. Connect to the validated address and verify the certificate for the original hostname. Bound response size and network reads. |
-| Uploaded content to the model | Treat passages as untrusted material. The model has no tools or database access. Filter the context, validate citation IDs, and check claim support before disclosure. |
-| API to the database | Bind all user data as SQL parameters. Enforce valid feedback values and an existing parent answer. |
-| Model credentials and errors | Read keys from the environment or local `.env`. Return short provider errors without upstream response bodies. |
+| API to uploads | `LimitRequestBody` caps requests at 272 KiB (`docs_assistant/api.py`). `request.form(max_files=1, max_fields=0)` allows one `file` field. `decode_document` and `ingest_document` cap documents at 256 KiB and 512 chunks, accept UTF-8 `.md`, `.txt`, `.html` or `.htm`, reject null bytes, and strip active HTML tags (`docs_assistant/ingestion.py`). |
+| API to remote URL | `fetch_document` requires public HTTPS on port 443, rejects credentials and redirects, verifies all resolved DNS addresses are global unicast, pins the socket to a validated IP with TLS hostname verification, requires `Content-Encoding: identity`, and bounds reads to 256 KiB within a 10-second total deadline and 4-second connect/read timeouts (`docs_assistant/fetch.py`). |
+| Content to the model | `DATA_BOUNDARY` instructs models to treat JSON payloads as data. Models have no tool or database access. `grade` filters passages, and `verify_grounding` checks `evidence_ids` and claim entailment before returning an answer (`docs_assistant/workflow.py`). |
+| API to the database | All queries use parameterised SQLite statements with `PRAGMA foreign_keys = ON` and `CHECK (rating IN ('up', 'down'))` (`docs_assistant/store.py`). Request models forbid extra fields (`docs_assistant/models.py`). |
+| Credentials and errors | `Settings` reads `DEEPSEEK_API_KEY` as `SecretStr` (`docs_assistant/config.py`). `_provider_error` returns short messages without upstream response bodies (`docs_assistant/provider.py`). |
 
-## Residual Risks
+### Verification Scope
 
-- The default launch command binds to `127.0.0.1`. The service has no authentication, rate limiting or tenant boundaries. Treat it as a trusted local application.
-- FastEmbed computes vectors locally. Query analysis, grading, generation and verification send the question and relevant request data, including retrieved passages or drafts, to DeepSeek. Review DeepSeek's terms and privacy information before using confidential material. [DeepSeek platform terms](https://cdn.deepseek.com/policies/en-US/deepseek-open-platform-terms-of-service.html).
-- SQLite stores questions, answers and feedback locally without an application encryption layer. Apply appropriate filesystem controls to the database and its backups.
-- Prompt separation, structured output and the verifier reduce some risks. A malicious document can still influence judgement. Treat returned Markdown as untrusted if adding a renderer. [OWASP GenAI risks](https://genai.owasp.org/llm-top-10/).
+Automated tests in `tests/test_api.py`, `tests/test_ingestion.py` and `tests/test_provider.py` exercise accepted and rejected request bodies, public URL source handling, blocked non-public DNS answers, provider error mapping, and invalid or unsupported citations using controlled model outputs.
 
-## Verification Scope
+## Residual Risks and Required Actions
 
-Automated tests exercise accepted and rejected request bodies, public URL source handling, blocked non-public DNS answers, provider error mapping, and invalid or unsupported citations. The tests use controlled model outputs. They establish routing and boundary behaviour independently of model quality.
+- **No authentication or rate limiting.** The default launch command binds to `127.0.0.1` for a single trusted local user. Add authentication, rate limiting and TLS termination before exposing the API beyond localhost.
+- **External data transfer.** FastEmbed computes vectors locally, while query analysis, grading, generation and verification send the question and relevant excerpts or drafts to DeepSeek. Review [DeepSeek platform terms](https://cdn.deepseek.com/policies/en-US/deepseek-open-platform-terms-of-service.html) before indexing confidential material.
+- **Unencrypted local store.** SQLite stores questions, answers and feedback in plaintext without application-layer encryption. Restrict filesystem permissions on `DOCS_DB_PATH` and its backups.
+- **Prompt injection and Markdown output.** Prompt separation, structured output and verification reduce prompt-injection risk, but a malicious document can still influence model judgement. Sanitise returned Markdown before rendering it in a browser UI ([OWASP GenAI risks](https://genai.owasp.org/llm-top-10/)).

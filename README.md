@@ -2,6 +2,17 @@
 
 A retrieval-augmented assistant for developers looking up FastAPI behaviour. Ask a question, get an answer with numbered citations and inspect the exact excerpts behind it. A LangGraph workflow grades retrieved chunks, changes the search when all chunks are irrelevant, and abstains when the evidence cannot support an answer.
 
+## Contents
+
+- [Quick Start](#quick-start)
+- [Tech Stack](#tech-stack)
+- [Workflow](#workflow)
+- [Configuration](#configuration)
+- [API](#api)
+- [Design Decisions](#design-decisions)
+- [Testing](#testing)
+- [Documentation](#documentation)
+
 ## Quick Start
 
 Run from the repository root with Python 3.12 to 3.14, [uv](https://docs.astral.sh/uv/getting-started/installation/) and a [DeepSeek API key](https://api-docs.deepseek.com/) with available API balance. The lockfile pins the dependencies. The first indexing run downloads the local embedding model.
@@ -19,6 +30,32 @@ uv run --locked uvicorn docs_assistant.api:app --host 127.0.0.1 --port 8000
 ```
 
 Open [the interactive API docs](http://127.0.0.1:8000/docs) and try `POST /query` with `{"question":"How do I stop a request with a 404?"}`. Re-running the seed command skips identical documents. Indexing and listing documents work without a chat key. Queries against a populated index require the key.
+
+## Tech Stack
+
+Locked package versions come from `uv.lock` alongside `pyproject.toml`.
+
+| Component | Version | Purpose | Where Used |
+| --- | --- | --- | --- |
+| Python | `>=3.12,<3.15` | Application runtime and standard library | `docs_assistant/`, `tests/`, `scripts/` |
+| SQLite (`sqlite3`) | Python standard library | Persistent store for metadata, vectors, answers and feedback | `docs_assistant/store.py` |
+| FastAPI | `0.168.1` (`>=0.121,<1`) | HTTP routes, OpenAPI schema and exception handlers | `docs_assistant/api.py` |
+| Starlette | `1.10.0` (`>=0.49,<2`) | ASGI body-limit middleware, `UploadFile` and threadpool | `docs_assistant/api.py` |
+| Uvicorn | `0.57.0` (`>=0.34,<1`) | ASGI server for running the API | Runtime CLI |
+| `python-multipart` | `0.0.34` (`>=0.0.22,<1`) | Multipart form parsing for file uploads | `docs_assistant/api.py` |
+| `urllib3` | `2.8.1` (`>=2.6,<3`) | IP-pinned HTTPS pool with custom SNI and no redirects | `docs_assistant/fetch.py` |
+| LangGraph | `1.3.3` (`>=1.0,<2`) | Stateful graph for retrieval, grading, rewriting and verification | `docs_assistant/workflow.py` |
+| OpenAI Python SDK | `2.54.0` (`>=2,<3`) | OpenAI-compatible JSON chat client for DeepSeek (`deepseek-flash` default) | `docs_assistant/provider.py` |
+| FastEmbed | `0.9.1` (`>=0.9.1,<0.10`) | Local CPU ONNX embeddings (`BAAI/bge-small-en-v1.5` default) | `docs_assistant/provider.py` |
+| NumPy | `2.5.5` (`>=2.1,<3`) | Vector L2 normalisation and exact cosine similarity | `docs_assistant/store.py` |
+| Pydantic | `2.14.4` (`>=2.10,<3`) | API contracts and strict JSON validation | `docs_assistant/models.py`, `provider.py`, `workflow.py` |
+| `pydantic-settings` | `2.16.4` (`>=2.7,<3`) | Typed environment and `.env` configuration | `docs_assistant/config.py` |
+| Beautiful Soup 4 | `4.15.0` (`>=4.13,<5`) | HTML tag stripping and text extraction | `docs_assistant/ingestion.py` |
+| `uv` | Lockfile manager | Locked environment sync and script runner | `pyproject.toml`, `uv.lock` |
+| `pytest` | `9.2.0` (`>=8.3,<10`) | Automated unit and API contract tests | `tests/` |
+| HTTPX | `0.29.0` (`>=0.28,<1`) | `TestClient`, HTTP mock transport and evaluation client | `tests/`, `scripts/evaluate_answers.py` |
+| Ruff | `0.17.7` (`>=0.11,<1`) | Linting and code formatting | `docs_assistant/`, `tests/`, `scripts/` |
+| `mypy` | `2.4.1` (`>=1.15,<3`) | Strict static type checking | `docs_assistant/` |
 
 ## Workflow
 
@@ -43,28 +80,28 @@ The original question remains fixed for grading and generation. Each retrieval i
 
 ## Configuration
 
-| Variable | Default | Purpose |
-| --- | --- | --- |
-| `DEEPSEEK_API_KEY` | Empty | Required for chat calls. Keep it in the environment or local `.env`. |
-| `DOCS_CHAT_MODEL` | `deepseek-flash` | DeepSeek chat model for analysis, grading, rewriting, drafting and verification. Requires JSON Output support. |
-| `DOCS_EMBEDDING_MODEL` | `BAAI/bge-small-en-v1.5` | FastEmbed model for passages and queries. The model cache is `.cache/fastembed`. Changing models requires a fresh index path. |
-| `DOCS_DB_PATH` | `data/assistant.sqlite3` | Local SQLite file for documents, vectors, answers and feedback. |
-| `DOCS_TOP_K` | `5` | Candidates per retrieval. Range `1` to `12`. |
-| `DOCS_MAX_RETRIES` | `2` | Additional searches after a failed grade. Range `0` to `3`. |
+| Variable | Required | Format | Default | Safe Example | Purpose and Security Notes |
+| --- | --- | --- | --- | --- | --- |
+| `DEEPSEEK_API_KEY` | For `/query` | Secret string | Empty | `sk-example-key` | DeepSeek API key for chat calls. Keep in environment or `.env`, never commit. |
+| `DOCS_CHAT_MODEL` | Optional | Model name | `deepseek-flash` | `deepseek-flash` | Chat model supporting JSON Output for analysis, grading, rewriting, drafting and verification. |
+| `DOCS_EMBEDDING_MODEL` | Optional | FastEmbed ID | `BAAI/bge-small-en-v1.5` | `BAAI/bge-small-en-v1.5` | Local CPU embedding model cached under `.cache/fastembed`. Changing requires a fresh `DOCS_DB_PATH`. |
+| `DOCS_DB_PATH` | Optional | File path | `data/assistant.sqlite3` | `data/assistant.sqlite3` | Local SQLite store for documents, vectors, answers and feedback. Apply filesystem controls. |
+| `DOCS_TOP_K` | Optional | Integer `1` to `12` | `5` | `5` | Candidate passages retrieved per search attempt. |
+| `DOCS_MAX_RETRIES` | Optional | Integer `0` to `3` | `2` | `2` | Additional rewritten searches after an irrelevant retrieval. |
 
 ## API
 
-The application serves a single trusted local user. Examples below use Bash syntax. Swagger UI at `/docs` exposes the same operations, including both ingestion formats.
+The application serves a single trusted local user with no authentication. Examples below use Bash syntax. Swagger UI at `/docs` exposes the same operations, including both ingestion formats.
 
 | Method and path | Input | Result |
 | --- | --- | --- |
-| `GET /health` | None | `200` when the process has started. |
-| `POST /query` | JSON `question`, up to 2,000 characters | `200` with status `answered` or `insufficient_evidence`. |
-| `POST /ingest` | Multipart `file` or JSON `url` | `201` when indexed. `200` if already indexed. |
+| `GET /health` | None | `200` with `{"status":"ok"}` when the process has started. |
+| `POST /query` | JSON `question` (1 to 2,000 trimmed chars) | `200` with status `answered` or `insufficient_evidence`. |
+| `POST /ingest` | Multipart `file` or JSON `url` (1 to 2,048 trimmed chars) | `201` when indexed. `200` if already indexed. |
 | `GET /documents` | None | `200` with indexed document metadata. |
-| `POST /feedback` | JSON `answer_id`, `rating` (`up` or `down`) and optional `comment` | `200` when saved. `404` for an unknown answer ID. Re-submitting updates the rating. |
+| `POST /feedback` | JSON `answer_id` (UUID), `rating` (`up` or `down`) and optional `comment` (up to 2,000 trimmed chars) | `200` when saved. `404` for an unknown answer ID. Re-submitting updates the rating. |
 
-Validation errors use `422`, unsupported types use `415`, and size limits use `413`. Upstream failures return `502`, `503` or `504` as applicable. A missing DeepSeek key or insufficient API balance returns `503`. A provider failure is separate from a successful query that found insufficient evidence.
+Request schemas reject extra fields with `422`. Validation errors use `422`, unsupported types or compressed remote responses use `415`, and payloads exceeding 256 KiB (or documents exceeding 512 chunks) use `413`. Upstream failures return `502`, `503` or `504` as applicable. A missing DeepSeek key or insufficient API balance returns `503`. A provider failure is separate from a successful query that found insufficient evidence.
 
 ### Ask a question
 
@@ -121,9 +158,9 @@ Example response `{"answer_id":"b7e4820c-9882-4b8e-9f0c-19ada844422b","rating":"
 ## Design Decisions
 
 - **Corpus and chunks.** The corpus contains four original reference notes with links to the corresponding FastAPI documentation. Markdown heading paths keep API concepts distinct. Sections of up to 1,600 characters remain intact. Longer sections split at paragraph or code boundaries when possible, with up to 200 characters of overlap when a cut falls inside a block. The title and heading path go into the embedding input, while the passage itself stays available for citations.
-- **Embeddings and vector storage.** FastEmbed runs the quantised English BGE model on the CPU and produces 384-dimensional vectors. Local embedding avoids a second API key and keeps ingestion local after the first model download. SQLite persists normalised vectors and source metadata atomically. NumPy calculates exact cosine similarity across the small corpus. Search cost grows linearly with the number of chunks. See [Vector storage](RESEARCH.md#vector-storage).
+- **Embeddings and vector storage.** FastEmbed runs the quantised English BGE model on the CPU and produces 384-dimensional vectors. Local embedding avoids a second API key and keeps ingestion local after the first model download. SQLite persists normalised vectors and source metadata atomically. NumPy calculates exact cosine similarity across the small corpus. Search cost grows linearly with the number of chunks. See [Vector storage](RESEARCH.md#vector-storage-2026-12-16).
 - **Correction and grounding.** Grading improves precision after semantic retrieval. A rewrite can recover mismatches in terminology, but it adds provider calls and can still miss evidence. The extra verification call can reduce unsupported answers and can reject valid ones. The same model performs both generation and verification, so their errors can correlate.
-- **Assumptions and next steps.** Questions are independent and the indexed corpus defines the assistant's scope. I would next measure retrieval recall and claim support with a larger labelled set, then compare dense retrieval with a dense-plus-keyword baseline. I would use the feedback to identify recurring omissions and citation errors before expanding the corpus.
+- **Assumptions and next steps.** Questions are independent and the indexed corpus defines the assistant's scope. Next steps are measuring retrieval recall and claim support on a larger labelled set, comparing dense retrieval with a dense-plus-keyword baseline, and reviewing feedback to address recurring omissions and citation errors before expanding the corpus.
 
 ## Testing
 
