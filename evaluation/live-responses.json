@@ -1,0 +1,186 @@
+{
+  "captured_on": "2026-12-17",
+  "chat_model": "deepseek-flash",
+  "embedding_model": "BAAI/bge-small-en-v1.5",
+  "top_k": 5,
+  "max_retries": 2,
+  "passed": 7,
+  "total": 7,
+  "queries": [
+    {
+      "case": "upload-memory",
+      "request": {
+        "question": "Which should I choose for a large FastAPI upload, bytes or UploadFile, and why?"
+      },
+      "status_code": 200,
+      "response": {
+        "answer_id": "93d5cf9f-da70-4353-b082-1e9a4ad822b1",
+        "status": "answered",
+        "answer": "For a large FastAPI upload, choose `UploadFile` rather than `bytes`.\n\n[1]\n\nDeclaring a `bytes` parameter with `File()` makes FastAPI read the whole file into memory, so it suits small uploads.\n\n[1]\n\n`UploadFile` is backed by a spooled temporary file: it stays in memory up to a threshold and rolls over to disk above it, making it suitable for larger uploads, metadata, or a file-like object.\n\n[1]\n\n`UploadFile` exposes `filename`, `content_type`, and `file`; treat the supplied filename and content type as client metadata and check the actual content before trusting it.\n\n[1]",
+        "sources": [
+          {
+            "citation": 1,
+            "document_id": "1ef78a768b0ccfd84482bccd2e9dff75132fc94fbba74206579b7b3ddc0ab39c",
+            "chunk_id": "1ef78a768b0ccfd84482bccd2e9dff75132fc94fbba74206579b7b3ddc0ab39c:0001",
+            "title": "FastAPI file uploads",
+            "section": "FastAPI file uploads > Choose between bytes and UploadFile",
+            "url": "https://fastapi.tiangolo.com/tutorial/request-files/",
+            "excerpt": "Install `python-multipart` to parse multipart file uploads. Declare a `bytes` parameter with `File()` to receive the full file contents as bytes. FastAPI reads the whole file into memory for this form, so it suits small uploads. Declare an `UploadFile` parameter for larger uploads, metadata, or a file-like object.\n\n`UploadFile` is backed by a spooled temporary file. It stays in memory up to a threshold and rolls over to disk above the threshold. The object exposes `filename`, `content_type`, and `file`. Treat the supplied filename and content type as client metadata. Check the actual content before trusting it."
+          }
+        ],
+        "retrieval_attempts": 1
+      }
+    },
+    {
+      "case": "paraphrased-multipart",
+      "request": {
+        "question": "I need to send a picture and its caption together. What encoding and FastAPI field declarations should I use?"
+      },
+      "status_code": 200,
+      "response": {
+        "answer_id": "d3333b39-ce7d-4fdb-81b6-1108fc3aef91",
+        "status": "answered",
+        "answer": "Use `multipart/form-data` for the upload, and declare the caption as an adjacent text field with `Form()` in the same request.\n\n[1]\n\nA multipart body cannot also carry an `application/json` request body; if the caption must be JSON, send it as a string form field and parse it explicitly, or split the operations.\n\n[1]\n\nInstall `python-multipart` to parse multipart uploads. Declare the picture as `bytes` with `File()` for small uploads (read fully into memory), or as `UploadFile` for larger uploads, metadata, or a file-like object.\n\n[2]\n\n`UploadFile` is backed by a spooled temporary file that stays in memory up to a threshold and rolls over to disk above it, and exposes `filename`, `content_type`, and `file`; treat the supplied filename and content type as untrusted client metadata.\n\n[2]",
+        "sources": [
+          {
+            "citation": 1,
+            "document_id": "1ef78a768b0ccfd84482bccd2e9dff75132fc94fbba74206579b7b3ddc0ab39c",
+            "chunk_id": "1ef78a768b0ccfd84482bccd2e9dff75132fc94fbba74206579b7b3ddc0ab39c:0003",
+            "title": "FastAPI file uploads",
+            "section": "FastAPI file uploads > Combine file fields with other data",
+            "url": "https://fastapi.tiangolo.com/tutorial/request-files/",
+            "excerpt": "File uploads use `multipart/form-data`. Add adjacent text fields with `Form()` in the same request. A multipart body cannot simultaneously carry an `application/json` request body. Send JSON as a string form field and parse it explicitly, or separate the operations."
+          },
+          {
+            "citation": 2,
+            "document_id": "1ef78a768b0ccfd84482bccd2e9dff75132fc94fbba74206579b7b3ddc0ab39c",
+            "chunk_id": "1ef78a768b0ccfd84482bccd2e9dff75132fc94fbba74206579b7b3ddc0ab39c:0001",
+            "title": "FastAPI file uploads",
+            "section": "FastAPI file uploads > Choose between bytes and UploadFile",
+            "url": "https://fastapi.tiangolo.com/tutorial/request-files/",
+            "excerpt": "Install `python-multipart` to parse multipart file uploads. Declare a `bytes` parameter with `File()` to receive the full file contents as bytes. FastAPI reads the whole file into memory for this form, so it suits small uploads. Declare an `UploadFile` parameter for larger uploads, metadata, or a file-like object.\n\n`UploadFile` is backed by a spooled temporary file. It stays in memory up to a threshold and rolls over to disk above the threshold. The object exposes `filename`, `content_type`, and `file`. Treat the supplied filename and content type as client metadata. Check the actual content before trusting it."
+          }
+        ],
+        "retrieval_attempts": 1
+      }
+    },
+    {
+      "case": "streaming-cleanup",
+      "request": {
+        "question": "Which Depends scope lets a streaming response keep using a yielded resource until the response is sent?"
+      },
+      "status_code": 200,
+      "response": {
+        "answer_id": "990d2ea6-2e06-4161-89e5-3005cf3089a7",
+        "status": "answered",
+        "answer": "`Depends()` defaults to `scope=\"request\"` for dependencies with `yield`, and its exit code runs after the response is sent, allowing a `StreamingResponse` to keep using the resource while streaming.\n\n[1]",
+        "sources": [
+          {
+            "citation": 1,
+            "document_id": "996a7daf1aa41ed3331b0a18de7a388123313cfe55f3dae9da89d6b8d78a273c",
+            "chunk_id": "996a7daf1aa41ed3331b0a18de7a388123313cfe55f3dae9da89d6b8d78a273c:0002",
+            "title": "FastAPI dependencies with yield",
+            "section": "FastAPI dependencies with yield > Request scope and streaming",
+            "url": "https://fastapi.tiangolo.com/tutorial/dependencies/dependencies-with-yield/",
+            "excerpt": "For a dependency with `yield`, `Depends()` defaults to `scope=\"request\"`. Its exit code runs after the response is sent. This lets a `StreamingResponse` continue to use a dependency resource while streaming. With `scope=\"function\"`, its exit code runs after the path operation function returns and before the response is sent. Use function scope when the response no longer needs the resource."
+          }
+        ],
+        "retrieval_attempts": 1
+      }
+    },
+    {
+      "case": "different-contracts",
+      "request": {
+        "question": "How do I return a filtered public user object on success and return a 404 if the record is missing? Name each FastAPI mechanism."
+      },
+      "status_code": 200,
+      "response": {
+        "answer_id": "64431279-f20d-4e51-8b13-ace4a3705289",
+        "status": "answered",
+        "answer": "Define a separate public Pydantic model containing only approved fields, and set it as the route's `response_model`; FastAPI filters the returned data down to those fields.\n\n[1] [2]\n\nIf the record is missing, raise `HTTPException` with `status_code=404` and a `detail` value to stop request handling and return the error response.\n\n[3]",
+        "sources": [
+          {
+            "citation": 1,
+            "document_id": "23d1b98a5c57d389769f2cdbce4b5c84bc7fe50409bae1eff9fbdf5992076d22",
+            "chunk_id": "23d1b98a5c57d389769f2cdbce4b5c84bc7fe50409bae1eff9fbdf5992076d22:0002",
+            "title": "FastAPI response models",
+            "section": "FastAPI response models > Filter sensitive fields from output",
+            "url": "https://fastapi.tiangolo.com/tutorial/response-model/",
+            "excerpt": "Use a separate public model to expose only approved fields. The implementation can return a larger dictionary and FastAPI filters it down to the public fields. This is useful when input includes a password but the response should include only a username.\n\n```python\nfrom fastapi import FastAPI\nfrom pydantic import BaseModel\n\napp = FastAPI()\n\nclass UserInput(BaseModel):\n    username: str\n    password: str\n\nclass UserPublic(BaseModel):\n    username: str\n\n@app.post(\"/users\", response_model=UserPublic)\ndef create_user(user: UserInput) -> UserInput:\n    return user\n```"
+          },
+          {
+            "citation": 2,
+            "document_id": "23d1b98a5c57d389769f2cdbce4b5c84bc7fe50409bae1eff9fbdf5992076d22",
+            "chunk_id": "23d1b98a5c57d389769f2cdbce4b5c84bc7fe50409bae1eff9fbdf5992076d22:0001",
+            "title": "FastAPI response models",
+            "section": "FastAPI response models > Declare the output contract",
+            "url": "https://fastapi.tiangolo.com/tutorial/response-model/",
+            "excerpt": "Use a return type annotation or the `response_model` argument on a route decorator to describe its response body. FastAPI uses the model for documentation, serialisation, validation, and filtering. When both are present, `response_model` takes precedence. Data that fails response validation is a server error."
+          },
+          {
+            "citation": 3,
+            "document_id": "5d7b4ce3441383b4ea3d2fb10d0f30040f362698839288b2e300becebc8842c6",
+            "chunk_id": "5d7b4ce3441383b4ea3d2fb10d0f30040f362698839288b2e300becebc8842c6:0001",
+            "title": "FastAPI error handling",
+            "section": "FastAPI error handling > Raise an HTTP error",
+            "url": "https://fastapi.tiangolo.com/tutorial/handling-errors/",
+            "excerpt": "Raise `HTTPException` from a path operation or a dependency to stop request handling and return an HTTP error. The `status_code` controls the HTTP status. The `detail` value can be a JSON-compatible string, list or dictionary. Optional `headers` are added to the response.\n\n```python\nfrom fastapi import FastAPI, HTTPException\n\napp = FastAPI()\nitems = {\"guide\": {\"title\": \"Setup guide\"}}\n\n@app.get(\"/items/{item_id}\")\ndef get_item(item_id: str):\n    if item_id not in items:\n        raise HTTPException(status_code=404, detail=\"Item not found.\")\n    return items[item_id]\n```"
+          }
+        ],
+        "retrieval_attempts": 1
+      }
+    },
+    {
+      "case": "validation-status",
+      "request": {
+        "question": "Which exception and HTTP status does FastAPI normally use for a request body that fails validation?"
+      },
+      "status_code": 200,
+      "response": {
+        "answer_id": "5506f0db-bc0c-44b0-86f3-6006339aa225",
+        "status": "answered",
+        "answer": "FastAPI raises `RequestValidationError` for an invalid input payload and by default responds with HTTP 422, with validation details under `detail`.\n\n[1]",
+        "sources": [
+          {
+            "citation": 1,
+            "document_id": "5d7b4ce3441383b4ea3d2fb10d0f30040f362698839288b2e300becebc8842c6",
+            "chunk_id": "5d7b4ce3441383b4ea3d2fb10d0f30040f362698839288b2e300becebc8842c6:0003",
+            "title": "FastAPI error handling",
+            "section": "FastAPI error handling > Handle request validation separately",
+            "url": "https://fastapi.tiangolo.com/tutorial/handling-errors/",
+            "excerpt": "An invalid input payload raises `RequestValidationError`. By default, FastAPI responds with HTTP 422 and validation details under `detail`. Override its exception handler to change that response format. Keep client input errors separate from response validation failures, which indicate a server-side contract problem."
+          }
+        ],
+        "retrieval_attempts": 1
+      }
+    },
+    {
+      "case": "related-but-unsupported",
+      "request": {
+        "question": "Exactly how many bytes does this version of Starlette allow in a spooled upload before it moves to disk? Give the exact threshold."
+      },
+      "status_code": 200,
+      "response": {
+        "answer_id": "160d8c0d-ae59-40af-805e-6b352c992b26",
+        "status": "insufficient_evidence",
+        "answer": "I don't know based on the indexed documentation.",
+        "sources": [],
+        "retrieval_attempts": 1
+      }
+    },
+    {
+      "case": "out-of-domain",
+      "request": {
+        "question": "What is the orbital period of Neptune in Earth years?"
+      },
+      "status_code": 200,
+      "response": {
+        "answer_id": "4aaec097-2ce9-4497-ab87-ac29b83ad854",
+        "status": "insufficient_evidence",
+        "answer": "I don't know based on the indexed documentation.",
+        "sources": [],
+        "retrieval_attempts": 3
+      }
+    }
+  ]
+}

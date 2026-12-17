@@ -1,11 +1,11 @@
 # Security
 
 Purpose: Which boundaries are controlled, and what risks remain? Read when: Changing request handling, ingestion, model calls or deployment.
-Last verified: 2026-12-16.
+Last verified: 2026-12-17.
 
 ## Threat Model
 
-- **Assets:** `DEEPSEEK_API_KEY`, local SQLite database (`questions`, `answers`, `feedback`, indexed chunks), and host network boundary during URL ingestion.
+- **Assets.** `DEEPSEEK_API_KEY`, the local SQLite database (saved questions, answers, feedback and indexed chunks), and the host network boundary during URL ingestion.
 - **Entry points and trust boundaries:** HTTP endpoints (`/query`, `/ingest`, `/feedback`, `/documents`, `/health`), uploaded files, remote HTTPS documentation servers, DeepSeek API responses, and SQLite storage.
 - **Main threats:** SSRF against internal or non-public network addresses via `/ingest` URLs, oversized payloads or chunk bombs, prompt injection inside indexed passages, leakage of API keys or upstream error bodies, and SQL injection or orphaned feedback records.
 
@@ -14,7 +14,7 @@ Last verified: 2026-12-16.
 | Boundary | Control and Location |
 | --- | --- |
 | API to uploads | `LimitRequestBody` caps requests at 272 KiB (`docs_assistant/api.py`). `request.form(max_files=1, max_fields=0)` allows one `file` field. `decode_document` and `ingest_document` cap documents at 256 KiB and 512 chunks, accept UTF-8 `.md`, `.txt`, `.html` or `.htm`, reject null bytes, and strip active HTML tags (`docs_assistant/ingestion.py`). |
-| API to remote URL | `fetch_document` requires public HTTPS on port 443, rejects credentials and redirects, verifies all resolved DNS addresses are global unicast, pins the socket to a validated IP with TLS hostname verification, requires `Content-Encoding: identity`, and bounds reads to 256 KiB within a 10-second total deadline and 4-second connect/read timeouts (`docs_assistant/fetch.py`). |
+| API to remote URL | `fetch_document` requires public HTTPS on port 443, rejects credentials and redirects, verifies that all resolved addresses pass its public-IP check, and pins the socket to a validated address with TLS hostname verification. It requires `Content-Encoding: identity`, caps the document at 256 KiB, and checks a 10-second deadline around network reads with connect and read timeouts of up to 4 seconds. DNS resolution uses the system resolver (`docs_assistant/fetch.py`). |
 | Content to the model | `DATA_BOUNDARY` instructs models to treat JSON payloads as data. Models have no tool or database access. `grade` filters passages, and `verify_grounding` checks `evidence_ids` and claim entailment before returning an answer (`docs_assistant/workflow.py`). |
 | API to the database | All queries use parameterised SQLite statements with `PRAGMA foreign_keys = ON` and `CHECK (rating IN ('up', 'down'))` (`docs_assistant/store.py`). Request models forbid extra fields (`docs_assistant/models.py`). |
 | Credentials and errors | `Settings` reads `DEEPSEEK_API_KEY` as `SecretStr` (`docs_assistant/config.py`). `_provider_error` returns short messages without upstream response bodies (`docs_assistant/provider.py`). |
@@ -22,6 +22,8 @@ Last verified: 2026-12-16.
 ### Verification Scope
 
 Automated tests in `tests/test_api.py`, `tests/test_ingestion.py` and `tests/test_provider.py` exercise accepted and rejected request bodies, public URL source handling, blocked non-public DNS answers, provider error mapping, and invalid or unsupported citations using controlled model outputs.
+
+The submission review also checked the Git index and branch history for the local credential and common credential patterns. The published evaluation files contain requests and responses from the bundled public corpus and a synthetic feedback comment. The confidential brief, `.env`, databases and local verification files are ignored.
 
 ## Residual Risks and Required Actions
 

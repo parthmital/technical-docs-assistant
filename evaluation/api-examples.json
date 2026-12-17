@@ -1,0 +1,236 @@
+{
+  "captured_on": "2026-12-17",
+  "exchanges": [
+    {
+      "request": {
+        "method": "GET",
+        "path": "/health"
+      },
+      "status_code": 200,
+      "response": {
+        "status": "ok"
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "path": "/documents"
+      },
+      "status_code": 200,
+      "response": [
+        {
+          "document_id": "996a7daf1aa41ed3331b0a18de7a388123313cfe55f3dae9da89d6b8d78a273c",
+          "title": "FastAPI dependencies with yield",
+          "url": "https://fastapi.tiangolo.com/tutorial/dependencies/dependencies-with-yield/",
+          "chunk_count": 3
+        },
+        {
+          "document_id": "5d7b4ce3441383b4ea3d2fb10d0f30040f362698839288b2e300becebc8842c6",
+          "title": "FastAPI error handling",
+          "url": "https://fastapi.tiangolo.com/tutorial/handling-errors/",
+          "chunk_count": 3
+        },
+        {
+          "document_id": "1ef78a768b0ccfd84482bccd2e9dff75132fc94fbba74206579b7b3ddc0ab39c",
+          "title": "FastAPI file uploads",
+          "url": "https://fastapi.tiangolo.com/tutorial/request-files/",
+          "chunk_count": 4
+        },
+        {
+          "document_id": "23d1b98a5c57d389769f2cdbce4b5c84bc7fe50409bae1eff9fbdf5992076d22",
+          "title": "FastAPI response models",
+          "url": "https://fastapi.tiangolo.com/tutorial/response-model/",
+          "chunk_count": 3
+        }
+      ]
+    },
+    {
+      "request": {
+        "method": "POST",
+        "path": "/ingest",
+        "multipart": {
+          "file": "corpus/request-files.md"
+        }
+      },
+      "status_code": 201,
+      "response": {
+        "document": {
+          "document_id": "9fe63ba8f126e18bd8b061621972ca03a3ceef29fa07b55577705ba63dd019bc",
+          "title": "FastAPI file uploads",
+          "url": null,
+          "chunk_count": 4
+        },
+        "created": true
+      }
+    },
+    {
+      "request": {
+        "method": "POST",
+        "path": "/ingest",
+        "multipart": {
+          "file": "corpus/request-files.md"
+        }
+      },
+      "status_code": 200,
+      "response": {
+        "document": {
+          "document_id": "9fe63ba8f126e18bd8b061621972ca03a3ceef29fa07b55577705ba63dd019bc",
+          "title": "FastAPI file uploads",
+          "url": null,
+          "chunk_count": 4
+        },
+        "created": false
+      }
+    },
+    {
+      "request": {
+        "method": "POST",
+        "path": "/ingest",
+        "json": {
+          "url": "https://fastapi.tiangolo.com/tutorial/handling-errors/"
+        }
+      },
+      "status_code": 201,
+      "response": {
+        "document": {
+          "document_id": "42b9c087ada0fe01a0fd79daebd9e3217fdf7bbbad9682cd7d3487bb95791edc",
+          "title": "Handling Errors",
+          "url": "https://fastapi.tiangolo.com/tutorial/handling-errors/",
+          "chunk_count": 16
+        },
+        "created": true
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "path": "/documents"
+      },
+      "status_code": 200,
+      "response": [
+        {
+          "document_id": "996a7daf1aa41ed3331b0a18de7a388123313cfe55f3dae9da89d6b8d78a273c",
+          "title": "FastAPI dependencies with yield",
+          "url": "https://fastapi.tiangolo.com/tutorial/dependencies/dependencies-with-yield/",
+          "chunk_count": 3
+        },
+        {
+          "document_id": "5d7b4ce3441383b4ea3d2fb10d0f30040f362698839288b2e300becebc8842c6",
+          "title": "FastAPI error handling",
+          "url": "https://fastapi.tiangolo.com/tutorial/handling-errors/",
+          "chunk_count": 3
+        },
+        {
+          "document_id": "1ef78a768b0ccfd84482bccd2e9dff75132fc94fbba74206579b7b3ddc0ab39c",
+          "title": "FastAPI file uploads",
+          "url": "https://fastapi.tiangolo.com/tutorial/request-files/",
+          "chunk_count": 4
+        },
+        {
+          "document_id": "9fe63ba8f126e18bd8b061621972ca03a3ceef29fa07b55577705ba63dd019bc",
+          "title": "FastAPI file uploads",
+          "url": null,
+          "chunk_count": 4
+        },
+        {
+          "document_id": "23d1b98a5c57d389769f2cdbce4b5c84bc7fe50409bae1eff9fbdf5992076d22",
+          "title": "FastAPI response models",
+          "url": "https://fastapi.tiangolo.com/tutorial/response-model/",
+          "chunk_count": 3
+        },
+        {
+          "document_id": "42b9c087ada0fe01a0fd79daebd9e3217fdf7bbbad9682cd7d3487bb95791edc",
+          "title": "Handling Errors",
+          "url": "https://fastapi.tiangolo.com/tutorial/handling-errors/",
+          "chunk_count": 16
+        }
+      ]
+    },
+    {
+      "request": {
+        "method": "POST",
+        "path": "/feedback",
+        "json": {
+          "answer_id": "93d5cf9f-da70-4353-b082-1e9a4ad822b1",
+          "rating": "up",
+          "comment": "The source was useful."
+        }
+      },
+      "status_code": 200,
+      "response": {
+        "answer_id": "93d5cf9f-da70-4353-b082-1e9a4ad822b1",
+        "rating": "up",
+        "comment": "The source was useful."
+      }
+    },
+    {
+      "request": {
+        "method": "POST",
+        "path": "/feedback",
+        "json": {
+          "answer_id": "93d5cf9f-da70-4353-b082-1e9a4ad822b1",
+          "rating": "down"
+        }
+      },
+      "status_code": 200,
+      "response": {
+        "answer_id": "93d5cf9f-da70-4353-b082-1e9a4ad822b1",
+        "rating": "down",
+        "comment": null
+      }
+    },
+    {
+      "request": {
+        "method": "POST",
+        "path": "/feedback",
+        "json": {
+          "answer_id": "00000000-0000-4000-8000-000000000000",
+          "rating": "down"
+        }
+      },
+      "status_code": 404,
+      "response": {
+        "detail": "The answer ID was not found."
+      }
+    },
+    {
+      "request": {
+        "method": "POST",
+        "path": "/query",
+        "json": {
+          "question": "  "
+        }
+      },
+      "status_code": 422,
+      "response": {
+        "detail": [
+          {
+            "type": "string_too_short",
+            "loc": [
+              "body",
+              "question"
+            ],
+            "msg": "String should have at least 1 character",
+            "input": "  ",
+            "ctx": {
+              "min_length": 1
+            }
+          }
+        ]
+      }
+    },
+    {
+      "request": {
+        "method": "POST",
+        "path": "/query",
+        "json": {
+          "question": "How do I return HTTP 404?"
+        }
+      },
+      "status_code": 503,
+      "response": {
+        "detail": "Set DEEPSEEK_API_KEY to enable chat calls."
+      }
+    }
+  ]
+}
